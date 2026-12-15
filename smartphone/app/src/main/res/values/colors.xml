@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0B0B0D</color>
+    <color name="ic_launcher_background">#1F3A93</color>
 
     <!-- Giao diện kiểu Sony (Alpha / Xperia): nền đen, chữ trắng, nhấn cam -->
     <color name="sony_black">#000000</color>

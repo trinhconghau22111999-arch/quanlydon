@@ -8,7 +8,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "qr.truyentep"
+        applicationId = "qr.quanlydon"
         minSdk = 24
         targetSdk = 34
         // Danh so lai tu dau: versionCode = so lan chay workflow (bat dau tu 1).

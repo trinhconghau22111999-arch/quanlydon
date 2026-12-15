@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icon Máy quét: ô trắng bo góc, bên trong là hình mã QR (3 góc định vị + các ô dữ liệu). Nằm trong vùng an toàn 66dp. -->
+<!-- Icon QL Đơn Hàng: thùng hàng (kiện hàng) 3D có băng keo, nằm trong vùng an toàn 66dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M30,24 L78,24 A6,6 0 0,1 84,30 L84,78 A6,6 0 0,1 78,84 L30,84 A6,6 0 0,1 24,78 L24,30 A6,6 0 0,1 30,24 Z" />
-    <path android:fillColor="#0B0B0D" android:pathData="M26.5,26.5 h5 v5 h-5 z M26.5,31.5 h5 v5 h-5 z M26.5,36.5 h5 v5 h-5 z M26.5,41.5 h5 v5 h-5 z M26.5,46.5 h5 v5 h-5 z M26.5,51.5 h5 v5 h-5 z M26.5,56.5 h5 v5 h-5 z M26.5,61.5 h5 v5 h-5 z M26.5,66.5 h5 v5 h-5 z M26.5,71.5 h5 v5 h-5 z M26.5,76.5 h5 v5 h-5 z M31.5,26.5 h5 v5 h-5 z M31.5,46.5 h5 v5 h-5 z M31.5,56.5 h5 v5 h-5 z M31.5,76.5 h5 v5 h-5 z M36.5,26.5 h5 v5 h-5 z M36.5,36.5 h5 v5 h-5 z M36.5,46.5 h5 v5 h-5 z M36.5,51.5 h5 v5 h-5 z M36.5,56.5 h5 v5 h-5 z M36.5,66.5 h5 v5 h-5 z M36.5,76.5 h5 v5 h-5 z M41.5,26.5 h5 v5 h-5 z M41.5,46.5 h5 v5 h-5 z M41.5,56.5 h5 v5 h-5 z M41.5,76.5 h5 v5 h-5 z M46.5,26.5 h5 v5 h-5 z M46.5,31.5 h5 v5 h-5 z M46.5,36.5 h5 v5 h-5 z M46.5,41.5 h5 v5 h-5 z M46.5,46.5 h5 v5 h-5 z M46.5,51.5 h5 v5 h-5 z M46.5,56.5 h5 v5 h-5 z M46.5,61.5 h5 v5 h-5 z M46.5,66.5 h5 v5 h-5 z M46.5,71.5 h5 v5 h-5 z M46.5,76.5 h5 v5 h-5 z M51.5,26.5 h5 v5 h-5 z M51.5,36.5 h5 v5 h-5 z M51.5,46.5 h5 v5 h-5 z M51.5,56.5 h5 v5 h-5 z M51.5,66.5 h5 v5 h-5 z M51.5,76.5 h5 v5 h-5 z M56.5,26.5 h5 v5 h-5 z M56.5,31.5 h5 v5 h-5 z M56.5,36.5 h5 v5 h-5 z M56.5,41.5 h5 v5 h-5 z M56.5,46.5 h5 v5 h-5 z M56.5,51.5 h5 v5 h-5 z M56.5,61.5 h5 v5 h-5 z M56.5,66.5 h5 v5 h-5 z M56.5,71.5 h5 v5 h-5 z M61.5,26.5 h5 v5 h-5 z M61.5,46.5 h5 v5 h-5 z M61.5,56.5 h5 v5 h-5 z M66.5,26.5 h5 v5 h-5 z M66.5,36.5 h5 v5 h-5 z M66.5,46.5 h5 v5 h-5 z M66.5,51.5 h5 v5 h-5 z M66.5,56.5 h5 v5 h-5 z M66.5,61.5 h5 v5 h-5 z M71.5,26.5 h5 v5 h-5 z M71.5,46.5 h5 v5 h-5 z M71.5,66.5 h5 v5 h-5 z M71.5,71.5 h5 v5 h-5 z M76.5,26.5 h5 v5 h-5 z M76.5,31.5 h5 v5 h-5 z M76.5,36.5 h5 v5 h-5 z M76.5,41.5 h5 v5 h-5 z M76.5,46.5 h5 v5 h-5 z M76.5,51.5 h5 v5 h-5 z M76.5,56.5 h5 v5 h-5 z M76.5,61.5 h5 v5 h-5 z M76.5,66.5 h5 v5 h-5 z M76.5,71.5 h5 v5 h-5 z M76.5,76.5 h5 v5 h-5 z" />
+    <path android:fillColor="#F5C16C" android:pathData="M54,25 L80,40 L54,55 L28,40 Z" />
+    <path android:fillColor="#D99A3D" android:pathData="M28,40 L54,55 L54,85 L28,70 Z" />
+    <path android:fillColor="#B97A22" android:pathData="M80,40 L54,55 L54,85 L80,70 Z" />
+    <path android:fillColor="#FFF3D6" android:pathData="M64.9,31.3 L69.1,33.7 L43.1,48.7 L38.9,46.3 Z" />
+    <path android:fillColor="#FFE3A3" android:pathData="M38.9,46.3 L43.1,48.7 L43.1,60.7 L38.9,58.3 Z" />
 </vector>
