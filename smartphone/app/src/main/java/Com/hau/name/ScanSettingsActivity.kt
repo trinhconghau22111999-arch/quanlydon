@@ -135,7 +135,7 @@ class ScanSettingsActivity : AppCompatActivity() {
 
         // ---------- Rung & tieng bip khi quet thanh cong ----------
         root.addView(heading("Rung khi quét thành công"))
-        root.addView(body("Kéo thanh sang phải để rung mạnh hơn, sang trái để rung nhẹ hơn. Kéo hết về 0 = không rung. Rung ngay khi đọc được mã (không chờ gửi sang máy tính)."))
+        root.addView(body("Kéo thanh sang phải để rung mạnh hơn, sang trái để rung nhẹ hơn. Kéo hết về 0 = không rung. Rung ngay khi đọc được mã."))
         root.addView(levelSlider(
             { ScanFeedback.getVibrateLevel(this) },
             { ScanFeedback.setVibrateLevel(this, it) },

@@ -1,6 +1,6 @@
-name: Build apps (Windows + Android)
+name: Build app Android
 
-# Moi lan chay tao CA HAI app, cung nam trong 1 run (Artifacts cua run do, canh nhau).
+# Moi lan chay build APK Android va dang Release.
 on:
   push:
     branches: [ main ]
@@ -10,7 +10,6 @@ permissions:
   contents: write
 
 jobs:
-  # ---------------------------------------------------------------- Windows (Electron)
   build-smartphone:
     runs-on: ubuntu-latest
     defaults:
@@ -24,39 +23,6 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-
-      - name: google-services.json (neu chua co secret thi dung file tam de van build duoc)
-        shell: bash
-        env:
-          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-        run: |
-          set -o pipefail
-          if [ -n "$GSJ" ]; then
-            echo "$GSJ" | base64 --decode > app/google-services.json
-          else
-            echo "::warning::Chua co secret GOOGLE_SERVICES_JSON_BASE64: dung file tam. APK build duoc nhung Firebase KHONG ket noi. Hay them secret de dung that."
-            cat > app/google-services.json <<'JSON'
-          {
-            "project_info": {
-              "project_number": "000000000000",
-              "project_id": "nhapnhaplieu-placeholder",
-              "storage_bucket": "nhapnhaplieu-placeholder.appspot.com"
-            },
-            "client": [
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
-                  "android_client_info": { "package_name": "qr.truyentep" }
-                },
-                "oauth_client": [],
-                "api_key": [ { "current_key": "AIzaPlaceholderNotForProduction0000000000" } ],
-                "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
-              }
-            ],
-            "configuration_version": "1"
-          }
-          JSON
-          fi
 
       - name: Giai ma keystore rieng (chu ky doc quyen)
         env:
@@ -93,33 +59,9 @@ jobs:
           path: smartphone/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-  build-laptop:
-    name: Build laptop (Windows)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Install dependencies
-        working-directory: laptop/desktop
-        run: npm install
-      - name: Ghi thong tin phien ban (tag Release)
-        working-directory: laptop/desktop
-        run: |
-          printf '{"tag":"v1.0.%s","repo":"%s"}' "${{ github.run_number }}" "${{ github.repository }}" > build-info.json
-      - name: Build Windows installer
-        working-directory: laptop/desktop
-        run: npm run build
-      - name: Upload copy_qrtuxa installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: laptop-windows
-          path: laptop/desktop/dist/*.exe
-
   publish-release:
     name: Dang Release (tai ve co dinh)
-    needs: [build-smartphone, build-laptop]
+    needs: [build-smartphone]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -128,10 +70,9 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts
-      - name: Dat ten co dinh cho 2 file
+      - name: Dat ten co dinh cho file APK
         run: |
           mkdir -p publish
-          cp "$(find artifacts -name '*.exe' | head -n 1)" publish/laptop-setup.exe
           cp "$(find artifacts -name '*.apk' | head -n 1)" publish/smartphone.apk
           ls -la publish
       - name: Tao Release moi va dat lam latest
@@ -139,8 +80,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v1.0.${{ github.run_number }}"
-          gh release create "$TAG" publish/laptop-setup.exe publish/smartphone.apk \
+          gh release create "$TAG" publish/smartphone.apk \
             --repo "${{ github.repository }}" \
             --title "Ban $TAG" \
-            --notes "laptop-setup.exe: ung dung may tinh. smartphone.apk: ung dung dien thoai." \
+            --notes "smartphone.apk: ung dung dien thoai Android." \
             --latest
