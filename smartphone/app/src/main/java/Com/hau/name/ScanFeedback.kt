@@ -97,7 +97,7 @@ class ScanFeedback(context: Context) {
         private const val PREFS_NAME = "scan_feedback_settings"
         private const val KEY_VIBRATE = "vibrate_level"
         private const val KEY_BEEP = "beep_level"
-        const val DEFAULT_LEVEL = 50
+        const val DEFAULT_LEVEL = 100 // rung va bip mac dinh 100%
         private const val BEEP_MS = 120
         private const val VIBRATE_MS = 60L
         private const val KEY_BEEP_MS = 40

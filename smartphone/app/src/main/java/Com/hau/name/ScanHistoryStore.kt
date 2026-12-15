@@ -53,7 +53,7 @@ object ScanHistoryStore {
     }
 
     fun getAutoClearDays(context: Context): Int =
-        prefs(context).getInt(KEY_AUTO_CLEAR_DAYS, AUTO_CLEAR_OFF)
+        prefs(context).getInt(KEY_AUTO_CLEAR_DAYS, AUTO_CLEAR_EVERY_DAY)
 
     /** Đặt chu kỳ tự xoá (0/1/2 ngày). Bắt đầu đếm từ NGAY LÚC đặt. */
     fun setAutoClearDays(context: Context, days: Int) = synchronized(lock) {
@@ -70,7 +70,7 @@ object ScanHistoryStore {
 
     private fun autoClearIfDueLocked(context: Context) {
         val prefs = prefs(context)
-        val days = prefs.getInt(KEY_AUTO_CLEAR_DAYS, AUTO_CLEAR_OFF)
+        val days = prefs.getInt(KEY_AUTO_CLEAR_DAYS, AUTO_CLEAR_EVERY_DAY)
         if (days <= AUTO_CLEAR_OFF) return
         val now = System.currentTimeMillis()
         val last = prefs.getLong(KEY_LAST_CLEAR_AT, 0L)

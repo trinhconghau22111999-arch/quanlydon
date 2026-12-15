@@ -13,7 +13,7 @@ object ScanPhotoSettings {
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun isEnabled(c: Context): Boolean = prefs(c).getBoolean(KEY_ENABLED, false)
+    fun isEnabled(c: Context): Boolean = prefs(c).getBoolean(KEY_ENABLED, true) // mac dinh BAT
     fun setEnabled(c: Context, v: Boolean) { prefs(c).edit().putBoolean(KEY_ENABLED, v).apply() }
 
     fun getZoom(c: Context): Float = prefs(c).getFloat(KEY_ZOOM, DEFAULT_ZOOM)

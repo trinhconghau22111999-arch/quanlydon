@@ -21,11 +21,13 @@ object ScanFilterSettings {
     private const val KEY_EXCEPTIONS_JSON = "exceptions_json"
 
     const val MAX_EXCEPTION_FIELDS = 10
+    /** Mac dinh: cac ky tu nay khong bi coi la dac biet. */
+    const val DEFAULT_EXCEPTION_FIELD = "-_./"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun isBlockSpecialEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_BLOCK_SPECIAL, false)
+        prefs(context).getBoolean(KEY_BLOCK_SPECIAL, true) // mac dinh BAT
 
     fun setBlockSpecialEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_BLOCK_SPECIAL, enabled).apply()
@@ -33,7 +35,7 @@ object ScanFilterSettings {
 
     /** Danh sách các ô loại trừ (mỗi phần tử = nội dung 1 ô). Luôn trả về ít nhất 1 ô. */
     fun getExceptionFields(context: Context): List<String> {
-        val raw = prefs(context).getString(KEY_EXCEPTIONS_JSON, null) ?: return listOf("")
+        val raw = prefs(context).getString(KEY_EXCEPTIONS_JSON, null) ?: return listOf(DEFAULT_EXCEPTION_FIELD)
         return try {
             val arr = JSONArray(raw)
             val list = (0 until arr.length()).map { arr.optString(it, "") }
