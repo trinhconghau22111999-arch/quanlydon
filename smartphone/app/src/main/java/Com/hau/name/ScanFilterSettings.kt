@@ -22,7 +22,7 @@ object ScanFilterSettings {
 
     const val MAX_EXCEPTION_FIELDS = 10
     /** Mac dinh: cac ky tu nay khong bi coi la dac biet. */
-    const val DEFAULT_EXCEPTION_FIELD = "-_./"
+    const val DEFAULT_EXCEPTION_FIELD = "_"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
