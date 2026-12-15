@@ -7,8 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.view.ViewGroup
-import android.view.GestureDetector
-import android.view.MotionEvent
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -49,13 +47,11 @@ import java.util.concurrent.Executors
 /**
  * MAN HINH CHINH: [nut Cai dat] -> [khung quet CO DINH] -> [o hien ma vua quet (chi doc)].
  *
- * - Ket noi may tinh chay NEN (CameraStreamService la foreground service): mo app ra la da ket noi san.
+ * - Khong con ket noi/gui du lieu sang may tinh. Thanh mau luon sang.
  *   Camera quet chi bat khi app dang hien tren man hinh; Home / tat man hinh chi tat camera quet.
- * - Quet duoc ma QR/vach thi gui NGAY sang may tinh (kem Enter) va hien ma len o chi doc.
+ * - Quet duoc ma QR/vach thi hien ma len o chi doc va luu vao danh sach/lich su.
  * - Khong nhap tay: chi nhan noi dung tu viec quet.
  * - Loc ky tu dac biet, gioi han quet trung lap, lich su, chup anh: lay tu man Cai dat.
- * - Chua ket noi may tinh thi khong gui ma (bao 1 lan).
- * - Bam Back = thoat han + ngat ket noi.
  */
 class CameraActivity : AppCompatActivity() {
 
@@ -68,8 +64,6 @@ class CameraActivity : AppCompatActivity() {
     private lateinit var searchStatus: TextView
     private lateinit var btnSearchBack: TextView
     private var searchQuery: String = ""
-    private var connected = false
-    private lateinit var ledStrip: LedStripView
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // ---- quet ma ----
@@ -89,7 +83,6 @@ class CameraActivity : AppCompatActivity() {
     /** Ma va thoi diem xu ly gan nhat: chi CUNG 1 ma moi bi bo qua trong [SAME_CODE_COOLDOWN_MS]. */
     private var lastSeenContent: String? = null
     private var lastSeenAt = 0L
-    private var lastNotConnectedToastAt = 0L
     private var lastScanned: String? = null
     private var duplicateStreak = 0
     private var duplicateToastShown = false
@@ -98,38 +91,11 @@ class CameraActivity : AppCompatActivity() {
     private var pendingContent: String? = null
     private var pendingShot: Shot? = null
 
-    private val connectionStatusListener = object : CameraStreamService.ConnectionStatusListener {
-        override fun onConnectionStatusChanged(connectedCount: Int, summary: String) {
-            runOnUiThread {
-                connected = connectedCount > 0
-                scanOutput.setStatus(connected, summary)
-                ledStrip.setConnected(connected)
-            }
-        }
-    }
-
-    /** Service co the chua kip tao xong ngay sau startForegroundService() - thu lai vai lan
-     *  cach nhau ngan de dang ky nghe trang thai NGAY KHI service san sang. */
-    private val registerStatusListenerRunnable = object : Runnable {
-        override fun run() {
-            val service = CameraStreamService.instance
-            if (service != null) {
-                service.addConnectionStatusListener(connectionStatusListener)
-            } else {
-                mainHandler.postDelayed(this, 300L)
-            }
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_camera)
         scanOutput = ScanOutputController(findViewById(R.id.scan_output))
         scanFeedback = ScanFeedback(this)
-        scanOutput.setConnected(false)
-        ledStrip = findViewById(R.id.led_strip)
-        ledStrip.setConnected(false)
-        ledStrip.setOnClickListener { showDiagnostics() }
 
         previewView = findViewById(R.id.preview)
         freezeView = findViewById(R.id.freeze_view)
@@ -209,38 +175,12 @@ class CameraActivity : AppCompatActivity() {
             }
         })
 
-        // PHÍM: nhấn đúp mới mở bàn phím (nhấn một lần không làm gì)
-        val phimDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onDown(e: MotionEvent): Boolean = true
-            override fun onDoubleTap(e: MotionEvent): Boolean {
-                startActivity(Intent(this@CameraActivity, RemoteKeyboardActivity::class.java))
-                return true
-            }
-        })
-        findViewById<TextView>(R.id.btn_phim).setOnTouchListener { _, ev ->
-            phimDetector.onTouchEvent(ev)
-            true
-        }
         findViewById<TextView>(R.id.btn_settings).setOnClickListener {
             startActivity(Intent(this, ScanSettingsActivity::class.java))
         }
         btnTorch.setOnClickListener { toggleTorch() }
 
-        requestNotificationPermissionThenCamera()
-    }
-
-    /** Android 13+: xin quyen hien thong bao (thong bao dich vu chay nen); tu choi van chay binh thuong. */
-    private fun requestNotificationPermissionThenCamera() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            ActivityCompat.requestPermissions(
-                this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_CODE_NOTIF
-            )
-        } else {
-            requestCameraPermissionIfNeeded()
-        }
+        requestCameraPermissionIfNeeded()
     }
 
     /** Xin quyen camera (lan dau). Co quyen roi thi onResume() tu bat khung quet. */
@@ -260,9 +200,7 @@ class CameraActivity : AppCompatActivity() {
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_CODE_NOTIF) {
-            requestCameraPermissionIfNeeded()
-        } else if (requestCode == REQUEST_CODE_CAMERA) {
+        if (requestCode == REQUEST_CODE_CAMERA) {
             startScanner()
             requestStoragePermissionIfNeeded()
         } else if (requestCode == REQUEST_CODE_READ_IMAGES) {
@@ -270,23 +208,6 @@ class CameraActivity : AppCompatActivity() {
             pendingPhotoRow?.photo?.let { viewPhoto(it) }
             pendingPhotoRow = null
         }
-    }
-
-    /** Bat dich vu giu ket noi voi may tinh bang ma CO DINH [FIXED_ROOM_CODE]. Goi lai nhieu lan van an toan. */
-    private fun startConnectionService() {
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
-            .putBoolean(KEY_SESSION_ACTIVE, true).apply()
-        ContextCompat.startForegroundService(this, Intent(this, CameraStreamService::class.java).apply {
-            putExtra(CameraStreamService.EXTRA_ROOM_CODE, FIXED_ROOM_CODE)
-        })
-        // Chi cap nhat 2 truong (KHONG ghi de ca node phong) de khong xoa danh sach may tinh dang cho.
-        Com.hau.name.webrtc.RoomDb.instance().reference
-            .child("rooms").child(FIXED_ROOM_CODE).updateChildren(
-                mapOf("status" to "waiting", "consentGivenAt" to System.currentTimeMillis())
-            ).addOnFailureListener { e ->
-                Toast.makeText(this, "Không thể ghi trạng thái phòng lên máy chủ: ${e.message}",
-                    Toast.LENGTH_LONG).show()
-            }
     }
 
     // ============================== KHUNG QUET ==============================
@@ -462,19 +383,7 @@ class CameraActivity : AppCompatActivity() {
         }
         lastBlockedContent = null
 
-        // Tu day ma duoc coi la quet thanh cong -> rung/bip NGAY, khong can biet co gui duoc sang may tinh hay khong.
-        // (Ma bi bo loc ky tu dac biet chan o tren, hoac vuot gioi han quet lap o duoi, thi KHONG rung/bip.)
-
-        // 2) Chua ket noi may tinh thi khong gui ma
-        if (!connected) {
-            scanFeedback.onScanSuccess()
-            val now = SystemClock.elapsedRealtime()
-            if (now - lastNotConnectedToastAt >= NOT_CONNECTED_TOAST_GAP_MS) {
-                lastNotConnectedToastAt = now
-                toast("Chưa kết nối máy tính - chưa xuất mã.")
-            }
-            return
-        }
+        // Ma bi bo loc ky tu dac biet chan o tren, hoac vuot gioi han quet lap o duoi, thi KHONG rung/bip.
 
         // 3) Gioi han quet trung lap: cung 1 ma xuat toi da N lan LIEN TIEP (quet ma KHAC thi dem lai).
         //    Khi bat chup anh moi ma can doc 2 lan (1 lan xuat), nen so lan DOC toi da = N x 2.
@@ -514,30 +423,16 @@ class CameraActivity : AppCompatActivity() {
         }
 
         scanFeedback.onScanSuccess()
-        val previousScanned = lastScanned
-        val previousStreak = duplicateStreak
         duplicateStreak = if (isSameAsLast) duplicateStreak + 1 else 1
         lastScanned = content
         duplicateToastShown = false
 
-        // 4) Gui sang may tinh ngay (kem Enter); thanh cong thi hien ma len o va luu lich su
+        // 4) Hien ma len o, them vao danh sach va luu lich su
         val shot = if (photoMode) confirmedShot else capturePhotoHidden(content)
-        scanOutput.send(content) { ok ->
-            if (ok) {
-                scanOutput.show(content)
-                val rowId = addToScanList(content)
-                ScanHistoryStore.addEntry(this, content)
-                shot?.sendResult(true, rowId)
-            } else {
-                shot?.sendResult(false)
-                // Gui that bai thi KHONG tinh vao gioi han quet lap, de quet lai duoc ngay.
-                if (lastScanned == content) {
-                    lastScanned = previousScanned
-                    duplicateStreak = previousStreak
-                }
-                toast("Chưa gửi được sang máy tính - hãy quét lại.")
-            }
-        }
+        scanOutput.show(content)
+        val rowId = addToScanList(content)
+        ScanHistoryStore.addEntry(this, content)
+        shot?.sendResult(true, rowId)
     }
 
     /** Them ma moi len DAU danh sach (va luu file de khong mat khi thoat app, giu den 0h ngay mai). Tra ve id muc. */
@@ -800,17 +695,6 @@ class CameraActivity : AppCompatActivity() {
         btnTorch.setTextColor(if (torchOn) Color.YELLOW else Color.WHITE)
     }
 
-    /** Chạm vào thanh đèn: hiện hộp chẩn đoán, chỉ rõ bước đang kẹt. */
-    private fun showDiagnostics() {
-        val text = CameraStreamService.instance?.diagnosticsText()
-            ?: "Dịch vụ kết nối chưa chạy. Hãy mở lại app và kiểm tra thông báo 'Đang chạy nền'."
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Chẩn đoán kết nối")
-            .setMessage(text)
-            .setPositiveButton("Đóng", null)
-            .show()
-    }
-
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
@@ -830,48 +714,14 @@ class CameraActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    override fun onStart() {
-        super.onStart()
-        // Dich vu co the vua duoc dung lai luc roi app -> coi nhu chua ket noi cho toi khi dich vu bao lai.
-        connected = false
-        scanOutput.setConnected(false)
-        ledStrip.setConnected(false)
-        startConnectionService()
-        mainHandler.post(registerStatusListenerRunnable)
-    }
-
-    override fun onStop() {
-        super.onStop()
-        mainHandler.removeCallbacks(registerStatusListenerRunnable)
-        CameraStreamService.instance?.removeConnectionStatusListener(connectionStatusListener)
-    }
-
     override fun onDestroy() {
         super.onDestroy()
         stopScanner()
         photoExecutor.shutdown()
-        scanOutput.release()
         scanFeedback.release()
     }
 
-    /** Bam Back = THOAT HAN app + NGAT KET NOI (dung dong bo, truoc khi finishAffinity). */
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        val service = CameraStreamService.instance
-        if (service != null) {
-            service.stopSharingNow()
-        } else {
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
-                .putBoolean(KEY_SESSION_ACTIVE, false).apply()
-            startService(Intent(this, CameraStreamService::class.java).apply {
-                action = CameraStreamService.ACTION_STOP_SHARING
-            })
-        }
-        finishAffinity()
-    }
-
     companion object {
-        private const val REQUEST_CODE_NOTIF = 2001
         private const val REQUEST_CODE_CAMERA = 2002
         private const val REQUEST_CODE_STORAGE = 2003
         private const val REQUEST_CODE_READ_IMAGES = 2004
@@ -880,11 +730,6 @@ class CameraActivity : AppCompatActivity() {
         private const val SETTLE_MS = 80L
         /** Cung 1 ma duoc xu ly lai sau ngan nay (ma KHAC thi xu ly ngay). */
         private const val SAME_CODE_COOLDOWN_MS = 800L
-        private const val NOT_CONNECTED_TOAST_GAP_MS = 2000L
-        /** Ma ghep noi CO DINH, dung chung voi app may tinh. */
-        const val FIXED_ROOM_CODE = "TranThanhTung"
         const val PREFS_NAME = "may_quet"
-        /** true khi app dang chay that - BootReceiver dung de tu bat lai dich vu sau khi khoi dong may. */
-        const val KEY_SESSION_ACTIVE = "session_active"
     }
 }

@@ -1,7 +1,6 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("com.google.gms.google-services")
 }
 
 android {
@@ -9,9 +8,6 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        // ID giu nguyen "qr.truyentep" (da co trong google-services.json). LUU Y: neu app goc
-        // truyentep cung dung ID nay va ky bang khoa khac thi se KHONG cai de len duoc - phai go app goc
-        // truoc, hoac doi sang ID moi VA dang ky package moi tren Firebase (them google-services.json moi).
         applicationId = "qr.truyentep"
         minSdk = 24
         targetSdk = 34
@@ -62,13 +58,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
-
-    // Firebase — signaling WebRTC
-    implementation(platform("com.google.firebase:firebase-bom:33.1.2"))
-    implementation("com.google.firebase:firebase-database-ktx")
-
-    // WebRTC
-    implementation("io.github.webrtc-sdk:android:125.6422.06.1")
 
     // CameraX + ML Kit: quet ma QR / ma vach ngay tren man hinh (cung phien ban voi app ban phim "key")
     implementation("androidx.camera:camera-core:1.3.4")

@@ -15,7 +15,7 @@
         android:gravity="center_vertical|end"
         android:orientation="horizontal">
 
-        <!-- Day LED xanh duong: sang va chay khi dang ket noi thanh cong -->
+        <!-- Day LED 7 mau: luon sang -->
         <Com.hau.name.LedStripView
             android:id="@+id/led_strip"
             android:layout_width="0dp"
@@ -83,7 +83,7 @@
             android:textSize="16sp" />
     </FrameLayout>
 
-    <!-- Hang: o hien ma vua quet (chi doc) + nut PHIM (ban phim va chuot gui sang may tinh). -->
+    <!-- Hang: o hien ma vua quet (chi doc) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -102,19 +102,6 @@
             android:textColor="#FFFFFF"
             android:textColorHint="#707070"
             android:textSize="18sp" />
-
-        <TextView
-            android:id="@+id/btn_phim"
-            android:layout_width="68dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_phim_button"
-            android:contentDescription="Bàn phím và chuột gửi sang máy tính"
-            android:gravity="center"
-            android:text="⌨&#10;PHÍM"
-            android:textColor="#00E5FF"
-            android:textSize="11sp"
-            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- O "Dan ma va tim": nhan giu de dan ma tu clipboard, bam Tim de loc danh sach hom nay theo ma. -->

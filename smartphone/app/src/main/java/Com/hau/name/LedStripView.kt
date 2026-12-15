@@ -15,8 +15,7 @@ import android.view.animation.LinearInterpolator
 
 /**
  * Dãy LED liền một thanh, chuyển màu mượt qua 7 màu: đỏ, cam, vàng, lục, lam, chàm, tím.
- * Đã kết nối -> thanh sáng đầy đủ, có một vệt sáng chạy qua lại và quầng sáng.
- * Chưa kết nối -> thanh mờ.
+ * Luôn sáng đầy đủ, có một vệt sáng chạy qua lại và quầng sáng.
  */
 class LedStripView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
@@ -32,7 +31,7 @@ class LedStripView @JvmOverloads constructor(
         Color.parseColor("#BF5AF2")  // tím
     )
 
-    private var lit = false
+    private val lit = true
     private var phase = 0f // 0..1, vị trí vệt sáng
 
     private val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#CC050B1F") }
@@ -54,17 +53,9 @@ class LedStripView @JvmOverloads constructor(
         addUpdateListener { phase = it.animatedValue as Float; invalidate() }
     }
 
-    /** true = đã kết nối (thanh sáng + vệt chạy), false = thanh mờ. */
-    fun setConnected(connected: Boolean) {
-        if (lit == connected) return
-        lit = connected
-        if (lit && isAttachedToWindow) animator.start() else animator.cancel()
-        invalidate()
-    }
-
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (lit) animator.start()
+        animator.start()
     }
 
     override fun onDetachedFromWindow() {
