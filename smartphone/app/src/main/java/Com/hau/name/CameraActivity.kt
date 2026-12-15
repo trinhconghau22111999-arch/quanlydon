@@ -20,6 +20,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.resolutionselector.ResolutionSelector
@@ -43,6 +44,7 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * MAN HINH CHINH: [nut Cai dat] -> [khung quet CO DINH] -> [o hien ma vua quet (chi doc)].
@@ -258,12 +260,13 @@ class CameraActivity : AppCompatActivity() {
                 provider.unbindAll()
                 // Chi bind ImageCapture khi bat "Chup anh moi khi quet" -> mac dinh chi 2 luong (Preview + Analysis).
                 val capture = if (ScanPhotoSettings.isEnabled(this)) {
+                    // Anh luu o 1080p cho net chu/ma nho; phan quet ma van giu 720p.
                     ImageCapture.Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                         .setResolutionSelector(
                             ResolutionSelector.Builder()
                                 .setResolutionStrategy(
-                                    ResolutionStrategy(Size(1280, 720),
+                                    ResolutionStrategy(Size(1920, 1080),
                                         ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
                                 ).build()
                         ).build()
@@ -628,7 +631,7 @@ class CameraActivity : AppCompatActivity() {
             }
         } catch (ignored: Exception) { }
 
-        val fire = Runnable {
+        val doCapture = Runnable {
             if (!scanning) { shot.photoReady(null); finishCapture(); return@Runnable }
             capture.takePicture(photoExecutor, object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
@@ -659,14 +662,35 @@ class CameraActivity : AppCompatActivity() {
             })
         }
 
-        // Cho lenh zoom ve 1x hoan tat, them ~2-3 khung hinh de cam bien ra anh goc roi chup.
+        // Chi chup 1 lan, du duoc goi tu nhieu nguon (lay net xong hoac het thoi gian cho).
+        val fired = AtomicBoolean(false)
+        val fire = Runnable { if (fired.compareAndSet(false, true)) doCapture.run() }
+
+        // Zoom ve 1x -> lay net o giua khung -> chup khi lay net xong, hoac sau FOCUS_TIMEOUT_MS.
+        val focusThenShoot = Runnable {
+            mainHandler.postDelayed(fire, FOCUS_TIMEOUT_MS)
+            try {
+                val point = previewView.meteringPointFactory.createPoint(
+                    previewView.width / 2f, previewView.height / 2f
+                )
+                val fut = cam.cameraControl.startFocusAndMetering(
+                    FocusMeteringAction.Builder(point).build()
+                )
+                fut.addListener(
+                    { mainHandler.postDelayed(fire, SETTLE_MS) },
+                    ContextCompat.getMainExecutor(this)
+                )
+            } catch (e: Exception) {
+                mainHandler.postDelayed(fire, SETTLE_MS)
+            }
+        }
         try {
             cam.cameraControl.setZoomRatio(1f).addListener(
-                { mainHandler.postDelayed(fire, SETTLE_MS) },
+                { focusThenShoot.run() },
                 ContextCompat.getMainExecutor(this)
             )
         } catch (e: Exception) {
-            mainHandler.postDelayed(fire, SETTLE_MS)
+            focusThenShoot.run()
         }
         return shot
     }
@@ -728,6 +752,8 @@ class CameraActivity : AppCompatActivity() {
         private const val KEY_ASKED_READ_IMAGES = "asked_read_images"
         /** Cho cam bien ra khung goc sau khi ve zoom 1x (~2-3 khung hinh). */
         private const val SETTLE_MS = 80L
+        /** Thoi gian cho lay net toi da truoc khi chup (de khong bat nguoi dung cho lau). */
+        private const val FOCUS_TIMEOUT_MS = 1000L
         /** Cung 1 ma duoc xu ly lai sau ngan nay (ma KHAC thi xu ly ngay). */
         private const val SAME_CODE_COOLDOWN_MS = 800L
         const val PREFS_NAME = "may_quet"
